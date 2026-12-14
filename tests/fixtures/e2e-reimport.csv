@@ -1,0 +1,6 @@
+App Name,Vendor,License Tier,Billing Cycle,Renewal Date,Cost,Platform,Owner,Notes
+ScriptRunner for Confluence,Adaptavist,1000 Users (Annual),annual,2027-02-18,19800,Forge,Someone Else,Filled from CSV because notes were empty
+Miro for Confluence,Miro,Site-wide,free,,0,Forge,,
+Brand New Test App,Test Vendor,100 Users (Annual),annual,2027-05-01,1200,Connect,QA Tester,"=HYPERLINK(""http://example.com"")"
+Bad Date App,Test Vendor,50 Users (Annual),annual,2027-02-30,500,Forge,,
+,Nameless Vendor,,annual,2027-01-01,100,,,

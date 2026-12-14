@@ -1,0 +1,12 @@
+node_modules
+node_modules.nosync
+static/frontend/node_modules
+static/frontend/node_modules.nosync
+static/frontend/build
+.DS_Store
+
+# Forge / local
+.env
+.env.*
+*.log
+coverage/
