@@ -1,3 +1,4 @@
+import { PRODUCT_LABELS } from '@shared/types';
 import { useEffect, useRef, useState } from 'react';
 import type { ImportHistoryEntry, ImportResult } from '@shared/types';
 import { formatUtcTimestamp } from '@shared/forecast';
@@ -41,7 +42,10 @@ export default function ImportSettings(props: ViewProps & { tab: ImportTab; setT
       <header className="page-header">
         <div>
           <h1>Import &amp; Settings</h1>
-          <p className="subtitle">Upload app inventory exports, curate which apps appear on the dashboard, and tune forecast assumptions.</p>
+          <p className="subtitle">
+            Upload the {PRODUCT_LABELS[data.product]} app inventory, curate which apps appear on the dashboard, and tune forecast assumptions.
+            Everything here except Access applies to the {PRODUCT_LABELS[data.product]} command center only.
+          </p>
         </div>
       </header>
       <div className="tabs" role="tablist">
@@ -70,7 +74,7 @@ export default function ImportSettings(props: ViewProps & { tab: ImportTab; setT
   );
 }
 
-function ImportPanel({ reload, setNotice, lastResult, onImported }: ViewProps & { lastResult: ImportResult | null; onImported: (r: ImportResult) => void }) {
+function ImportPanel({ data, reload, setNotice, lastResult, onImported }: ViewProps & { lastResult: ImportResult | null; onImported: (r: ImportResult) => void }) {
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(lastResult);
@@ -106,7 +110,7 @@ function ImportPanel({ reload, setNotice, lastResult, onImported }: ViewProps & 
 
   const downloadTemplate = async () => {
     try {
-      downloadText('app-command-center-template.csv', await api.getSampleTemplate());
+      downloadText(`app-command-center-${data.product}-template.csv`, await api.getSampleTemplate());
     } catch (e) {
       setNotice({ tone: 'error', text: e instanceof Error ? e.message : String(e) });
     }

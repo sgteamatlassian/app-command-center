@@ -1,3 +1,4 @@
+import { PRODUCT_LABELS } from '@shared/types';
 import { useMemo, useState } from 'react';
 import {
   buildForecast,
@@ -42,7 +43,7 @@ export default function Overview({
   );
 
   if (data.totalImported === 0) {
-    return <EmptyState isAdmin={isAdmin} reload={reload} setNotice={setNotice} onImport={() => navigate('import', 'import')} />;
+    return <EmptyState product={data.product} isAdmin={isAdmin} reload={reload} setNotice={setNotice} onImport={() => navigate('import', 'import')} />;
   }
 
   const visibleCount = apps.filter((a) => a.visible).length;
@@ -51,8 +52,8 @@ export default function Overview({
     <>
       <header className="page-header">
         <div>
-          <h1>App Command Center</h1>
-          <p className="subtitle">Purchased Marketplace apps, renewals, forecasted spend and governance status for this Confluence site.</p>
+          <h1>{PRODUCT_LABELS[data.product]} App Command Center</h1>
+          <p className="subtitle">Purchased {PRODUCT_LABELS[data.product]} Marketplace apps, renewals, forecasted spend and governance status for this site.</p>
         </div>
         <div className="toolbar">
           <select className="select" value={range} onChange={(e) => setRange(Number(e.target.value))} aria-label="Date range">

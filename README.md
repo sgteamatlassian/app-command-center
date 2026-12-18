@@ -45,6 +45,10 @@ The upgrade step is only needed when scopes or permissions change. For productio
 
 First-time setup on a new machine/app: `forge register`, `forge deploy`, `forge install`.
 
+## Confluence and Jira command centers
+
+The page has two command centers, picked with the **Confluence | Jira** switch at the top of the sidebar (the snapshot macro has the same switch). Each has its own inventory, imports and import history, visibility, forecast settings, table columns and sample data; the app reopens on the one used last. Confluence data uses the original storage keys (`app:`, `settings:forecast`, `import:history`); Jira uses `jira:app:`, `jira:settings:forecast` and `jira:import:history`. The access list and the daily renewal check cover both. Both live in the Confluence global page, because Forge storage is per product installation.
+
 ## Access control
 
 - Confluence administrators (the `administer` application permission, or membership of an admin group) always have full access.

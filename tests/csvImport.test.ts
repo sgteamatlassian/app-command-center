@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SAMPLE_CSV_TEMPLATE,
+  sampleCsvTemplate,
   deriveAppKey,
   mapHeaders,
   parseCsv,
@@ -97,7 +97,7 @@ describe('row validation', () => {
   });
 
   it('parses the built-in sample template cleanly', () => {
-    const out = parseImportCsv(SAMPLE_CSV_TEMPLATE);
+    const out = parseImportCsv(sampleCsvTemplate('confluence'));
     expect(out.issues.filter((i) => i.level === 'error')).toEqual([]);
     expect(out.rows).toHaveLength(5);
     expect(out.rows[0].appKey).toBe('com.onresolve.confluence.groovy.groovyrunner');
@@ -158,7 +158,8 @@ describe('app version column', () => {
   });
 
   it('includes the version in exports', () => {
-    expect(SAMPLE_CSV_TEMPLATE.split('\r\n')[0]).toContain('version');
+    expect(sampleCsvTemplate('confluence').split('\r\n')[0]).toContain('version');
+    expect(sampleCsvTemplate('jira').split('\r\n')[0]).toContain('version');
   });
 });
 

@@ -126,6 +126,7 @@ export interface AppEdit {
 }
 
 export interface DashboardPayload {
+  product: Product;
   apps: AppSubscriptionRecord[];
   settings: ForecastSettings;
   isAdmin: boolean;
@@ -159,9 +160,32 @@ export interface AccessSettings {
 
 export const DEFAULT_ACCESS: AccessSettings = { users: [], groups: [], updatedAt: null, updatedBy: null };
 
+/** The two command centers. Each keeps its own apps, settings and import history. */
+export type Product = 'confluence' | 'jira';
+export const PRODUCTS: readonly Product[] = ['confluence', 'jira'];
+export const PRODUCT_LABELS: Record<Product, string> = { confluence: 'Confluence', jira: 'Jira' };
+
+export function isProduct(v: unknown): v is Product {
+  return v === 'confluence' || v === 'jira';
+}
+
 export const STORAGE_KEYS = {
   appPrefix: 'app:',
   settings: 'settings:forecast',
   access: 'settings:access',
   importHistory: 'import:history',
 } as const;
+
+/**
+ * Storage keys per command center. Confluence keeps the original unprefixed keys so
+ * data stored before the Jira section existed stays where it is. "jira:app:" never
+ * matches a beginsWith("app:") query, so the two inventories cannot mix.
+ */
+export function productKeys(product: Product) {
+  const p = product === 'confluence' ? '' : `${product}:`;
+  return {
+    appPrefix: `${p}${STORAGE_KEYS.appPrefix}`,
+    settings: `${p}${STORAGE_KEYS.settings}`,
+    importHistory: `${p}${STORAGE_KEYS.importHistory}`,
+  };
+}

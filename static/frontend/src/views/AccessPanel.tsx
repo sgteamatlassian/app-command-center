@@ -92,7 +92,8 @@ export default function AccessPanel({ setNotice }: ViewProps) {
         <p style={{ marginTop: 0 }}>
           <b>Confluence administrators</b> always have full access. {grantedCount === 0
             ? 'Nobody else can currently see the dashboard, the snapshot macro or exports.'
-            : 'The users and groups below can also view the dashboard, the snapshot macro and export the report. They cannot import data or change settings.'}
+            : 'The users and groups below can also view the dashboard, the snapshot macro and export the report. They cannot import data or change settings.'}{' '}
+          This list covers both the Confluence and the Jira command center.
         </p>
         <p className="muted" style={{ marginBottom: 0 }}>
           The App Command Center entry still appears in the Apps menu for everyone; people without access see a “no access” message and no data. Access is checked on the server for every request.

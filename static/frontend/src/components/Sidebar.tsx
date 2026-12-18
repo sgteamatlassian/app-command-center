@@ -1,3 +1,5 @@
+import { PRODUCTS, PRODUCT_LABELS, type Product } from '@shared/types';
+
 export type Section = 'overview' | 'forecast' | 'renewals' | 'updates' | 'vendors' | 'import';
 
 const ITEMS: { key: Section; label: string; icon: string }[] = [
@@ -9,11 +11,34 @@ const ITEMS: { key: Section; label: string; icon: string }[] = [
   { key: 'import', label: 'Import & Settings', icon: '⚙' },
 ];
 
-export default function Sidebar({ active, onSelect }: { active: Section; onSelect: (s: Section) => void }) {
+export default function Sidebar({
+  active,
+  onSelect,
+  product,
+  onProduct,
+}: {
+  active: Section;
+  onSelect: (s: Section) => void;
+  product: Product;
+  onProduct: (p: Product) => void;
+}) {
   return (
     <nav className="sidebar" aria-label="App Command Center">
       <div className="sidebar-title">
         <span className="sidebar-logo">AC</span> App Command Center
+      </div>
+      <div className="product-switch" role="tablist" aria-label="Command center">
+        {PRODUCTS.map((p) => (
+          <button
+            key={p}
+            role="tab"
+            aria-selected={product === p}
+            className={`product-tab ${product === p ? 'active' : ''}`}
+            onClick={() => onProduct(p)}
+          >
+            {PRODUCT_LABELS[p]}
+          </button>
+        ))}
       </div>
       {ITEMS.map((item) => (
         <button

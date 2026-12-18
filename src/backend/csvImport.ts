@@ -13,6 +13,7 @@ import {
   type UpdateStatus,
 } from '../shared/types';
 import { isValidIsoDate, monthlyToAnnual, round2 } from '../shared/forecast';
+import type { Product } from '../shared/types';
 
 // ---------------------------------------------------------------------------
 // Low-level CSV
@@ -664,7 +665,7 @@ export const EXPORT_HEADERS = [
   'expirationDate', 'daysRemaining', 'updateStatus', 'currentAnnualCost', 'forecastedRenewal', 'costCenter', 'owner', 'notes',
 ];
 
-export const SAMPLE_CSV_TEMPLATE = toCsv(
+const CONFLUENCE_TEMPLATE = toCsv(
   ['appKey', 'name', 'vendor', 'version', 'category', 'licenseTier', 'billingCycle', 'expirationDate', 'cost', 'platform', 'updateStatus'],
   [
     ['com.onresolve.confluence.groovy.groovyrunner', 'ScriptRunner for Confluence', 'Adaptavist', '9.21.0', 'Utilities & Admin', '500 Users (Annual)', 'annual', '2027-01-18', 14200, 'Forge', 'Scope Update Pending'],
@@ -674,3 +675,18 @@ export const SAMPLE_CSV_TEMPLATE = toCsv(
     ['', 'Mermaid Diagrams Lite', 'Example Vendor', '2.0.3', 'Diagramming & Design', 'Free', 'free', '', 0, 'Forge', 'Up to Date'],
   ],
 );
+
+const JIRA_TEMPLATE = toCsv(
+  ['appKey', 'name', 'vendor', 'version', 'category', 'licenseTier', 'billingCycle', 'expirationDate', 'cost', 'platform', 'updateStatus'],
+  [
+    ['com.onresolve.jira.groovy.groovyrunner', 'ScriptRunner for Jira', 'Adaptavist', '9.30.0', 'Utilities & Admin', '500 Users (Annual)', 'annual', '2027-01-28', 18900, 'Forge', 'Scope Update Pending'],
+    ['', 'Tempo Timesheets', 'Tempo Software', '15.2.0', 'Project Management', '500 Users (Annual)', 'annual', '2027-02-20', 21400, 'Connect', 'Connect -> Forge Migration'],
+    ['', 'Time in Status', 'OBSS', '6.4.1', 'Productivity', '500 Users (Monthly)', 'monthly', '2026-12-29', 260, 'Forge', 'Up to Date'],
+    ['', 'Issue Templates Lite', 'Example Labs', '1.3.0', 'Productivity', 'Free', 'free', '', 0, 'Forge', 'Up to Date'],
+  ],
+);
+
+/** Example CSV offered for download in each command center. */
+export function sampleCsvTemplate(product: Product): string {
+  return product === 'jira' ? JIRA_TEMPLATE : CONFLUENCE_TEMPLATE;
+}

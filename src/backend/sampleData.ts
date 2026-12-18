@@ -1,7 +1,7 @@
 // Realistic demo dataset so the command center renders meaningfully before the first CSV upload.
 // Expiration dates are generated relative to "now" so the demo never goes stale.
 
-import type { AppCategory, AppPlatform, AppSubscriptionRecord, BillingCycle, UpdateStatus } from '../shared/types';
+import type { AppCategory, AppPlatform, AppSubscriptionRecord, BillingCycle, Product, UpdateStatus } from '../shared/types';
 import { deriveAppKey } from './csvImport';
 import { round2 } from '../shared/forecast';
 
@@ -21,7 +21,7 @@ type Row = [
   visible: boolean,
 ];
 
-const ROWS: Row[] = [
+const CONFLUENCE_ROWS: Row[] = [
   ['ScriptRunner for Confluence', 'Adaptavist', 'Utilities & Admin', 'Forge', '500 Users (Annual)', 500, 'annual', 35, 14200, 'Scope Update Pending', 'IT Ops', 'Marcus D.', true],
   ['draw.io Diagrams for Confluence', 'draw.io', 'Diagramming & Design', 'Forge', '500 Users (Annual)', 500, 'annual', 79, 8150, 'Up to Date', 'Engineering', 'Priya S.', true],
   ['Gliffy Diagrams for Confluence', 'Gliffy', 'Diagramming & Design', 'Connect', '500 Users (Annual)', 500, 'annual', 142, 5400, 'Connect -> Forge Migration', 'Engineering', 'Priya S.', true],
@@ -62,6 +62,33 @@ const ROWS: Row[] = [
   ['Video Embed Pro', 'Example Media', 'Other', 'Forge', '500 Users (Monthly)', 500, 'monthly', 18, 1440, 'Up to Date', 'Marketing', 'Sofia L.', true],
 ];
 
+const JIRA_ROWS: Row[] = [
+  ['ScriptRunner for Jira', 'Adaptavist', 'Utilities & Admin', 'Forge', '500 Users (Annual)', 500, 'annual', 41, 18900, 'Scope Update Pending', 'IT Ops', 'Marcus D.', true],
+  ['Tempo Timesheets', 'Tempo Software', 'Project Management', 'Connect', '500 Users (Annual)', 500, 'annual', 64, 21400, 'Connect -> Forge Migration', 'Finance', 'Jonas K.', true],
+  ['Structure by Tempo', 'Tempo Software', 'Project Management', 'Forge', '500 Users (Annual)', 500, 'annual', 64, 9600, 'Up to Date', 'PMO', 'Ines T.', true],
+  ['BigPicture Project Management', 'Appfire', 'Project Management', 'Connect', '500 Users (Monthly)', 500, 'monthly', 19, 11760, 'Connect -> Forge Migration', 'PMO', 'Ines T.', true],
+  ['Jira Misc Workflow Extensions', 'Appfire', 'Utilities & Admin', 'Forge', '500 Users (Annual)', 500, 'annual', 150, 5200, 'Update Available', 'IT Ops', 'Marcus D.', true],
+  ['Xray Test Management', 'Xblend', 'Project Management', 'Forge', '500 Users (Annual)', 500, 'annual', 92, 12300, 'Up to Date', 'Engineering', 'Priya S.', true],
+  ['eazyBI Reports and Charts', 'eazyBI', 'Productivity', 'Connect', '500 Users (Annual)', 500, 'annual', 205, 8400, 'Connect -> Forge Migration', 'Finance', 'Jonas K.', true],
+  ['Elements Connect', 'Elements', 'Utilities & Admin', 'Forge', '500 Users (Annual)', 500, 'annual', 33, 6100, 'Scope Update Pending', 'IT Ops', 'Marcus D.', true],
+  ['Deep Clone for Jira', 'codefortynine', 'Productivity', 'Forge', '500 Users (Annual)', 500, 'annual', 118, 2900, 'Up to Date', 'PMO', 'Ines T.', true],
+  ['Time in Status', 'OBSS', 'Productivity', 'Forge', '500 Users (Monthly)', 500, 'monthly', 11, 3120, 'Up to Date', 'Operations', 'Hannah W.', true],
+  ['Better PDF Exporter for Jira', 'Midori', 'Productivity', 'Connect', '500 Users (Annual)', 500, 'annual', 240, 3700, 'Update Available', 'Documentation', 'Lukas B.', true],
+  ['Issue Checklist Pro', 'HeroCoders', 'Productivity', 'Forge', '500 Users (Annual)', 500, 'annual', 77, 2600, 'Up to Date', 'Engineering', 'Priya S.', true],
+  ['Dynamic Forms for Jira', 'Deviniti', 'Utilities & Admin', 'Connect', '500 Users (Annual)', 500, 'annual', 168, 3300, 'Connect -> Forge Migration', 'IT Ops', 'Marcus D.', true],
+  ['Email This Issue', 'META-INF', 'Productivity', 'Forge', '500 Users (Annual)', 500, 'annual', 52, 4100, 'Up to Date', 'Support', 'Nora P.', true],
+  ['Exalate Jira Issue Sync', 'Exalate', 'Utilities & Admin', 'Forge', 'Site-wide', null, 'annual', 290, 7800, 'Scope Update Pending', 'IT Ops', 'Marcus D.', true],
+  ['Security Audit Log for Jira', 'Sweet Apps', 'Security & Compliance', 'Forge', '500 Users (Annual)', 500, 'annual', -6, 2200, 'Up to Date', 'Security', 'Omar F.', true],
+  ['Permission Helper Pro', 'Example Security', 'Security & Compliance', 'Forge', '500 Users (Annual)', 500, 'annual', 26, 1900, 'Up to Date', 'Security', 'Omar F.', true],
+  ['Gantt Charts for Jira', 'Example Labs', 'Project Management', 'Forge', '500 Users (Annual)', 500, 'annual', 133, 3500, 'Up to Date', 'PMO', 'Ines T.', true],
+  ['draw.io Diagrams for Jira', 'draw.io', 'Diagramming & Design', 'Forge', '500 Users (Annual)', 500, 'annual', 79, 2950, 'Up to Date', 'Engineering', 'Priya S.', true],
+  ['Custom Charts for Jira', 'Example Analytics', 'Productivity', 'Forge', 'Site-wide', null, 'free', null, 0, 'Up to Date', '', '', false],
+  ['Issue Templates Lite', 'Example Labs', 'Productivity', 'Forge', 'Free', null, 'free', null, 0, 'Up to Date', '', '', false],
+  ['Sprint Poker Free', 'Example Vendor', 'Project Management', 'Connect', 'Free', null, 'free', null, 0, 'Connect -> Forge Migration', '', '', false],
+  ['Release Notes Generator', 'Example Labs', 'Other', 'Forge', 'Free', null, 'free', null, 0, 'Up to Date', '', '', false],
+  ['Team Status Board', 'Example Vendor', 'Other', 'Forge', 'Free', null, 'free', null, 0, 'Up to Date', '', '', false],
+];
+
 /** Deterministic, plausible version strings for the demo apps. */
 function demoVersion(i: number, cycle: BillingCycle): string {
   const major = cycle === 'free' ? 1 + (i % 3) : 3 + ((i * 7) % 18);
@@ -73,9 +100,10 @@ function isoDaysFromNow(now: Date, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function buildSampleData(now: Date, importId: string): AppSubscriptionRecord[] {
+export function buildSampleData(product: Product, now: Date, importId: string): AppSubscriptionRecord[] {
   const nowIso = now.toISOString();
-  return ROWS.map(([name, vendor, category, platform, tier, seats, cycle, days, cost, update, costCenter, owner, visible], i) => {
+  const rows = product === 'jira' ? JIRA_ROWS : CONFLUENCE_ROWS;
+  return rows.map(([name, vendor, category, platform, tier, seats, cycle, days, cost, update, costCenter, owner, visible], i) => {
     const status =
       cycle === 'free'
         ? 'Free'

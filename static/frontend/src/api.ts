@@ -8,6 +8,7 @@ import type {
   ForecastSettings,
   ImportHistoryEntry,
   ImportResult,
+  Product,
 } from '@shared/types';
 
 type ResolverResponse<T> = { ok: true; data: T } | { ok: false; error: string; forbidden?: boolean };
@@ -18,8 +19,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The command center (Confluence or Jira) that every call is made for. */
+let activeProduct: Product = 'confluence';
+export function setActiveProduct(p: Product) {
+  activeProduct = p;
+}
+
 async function call<T>(name: string, payload?: Record<string, unknown>): Promise<T> {
-  const res = (await invoke(name, payload)) as ResolverResponse<T> | undefined;
+  const res = (await invoke(name, { product: activeProduct, ...payload })) as ResolverResponse<T> | undefined;
   if (!res) throw new ApiError('No response from the app backend.');
   if (!res.ok) throw new ApiError(res.error, res.forbidden);
   return res.data;

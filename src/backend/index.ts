@@ -14,9 +14,12 @@ import {
   type ForecastSettings,
   type ImportHistoryEntry,
   type ImportResult,
+  type Product,
+  PRODUCTS,
+  isProduct,
 } from '../shared/types';
 import { alertThresholdFor, daysUntilExpiry, forecastedRenewalCost, isPaid } from '../shared/forecast';
-import { EXPORT_HEADERS, SAMPLE_CSV_TEMPLATE, parseImportCsv, toCsv, upsertRecords } from './csvImport';
+import { EXPORT_HEADERS, sampleCsvTemplate, parseImportCsv, toCsv, upsertRecords } from './csvImport';
 import { ForbiddenError, NO_VIEW_ACCESS_MESSAGE, isNeedsAuthentication, requireAdmin, resolveCaller, searchGroups, searchUsers } from './auth';
 import { sanitizeAccessSettings } from './access';
 import * as store from './storage';
@@ -60,14 +63,24 @@ async function requireViewer(accountId: string | undefined) {
   return caller;
 }
 
+/** Which command center a call is for. Older clients send nothing and mean Confluence. */
+function productOf(payload: unknown): Product {
+  const p = (payload as { product?: unknown } | undefined)?.product;
+  if (p === undefined) return 'confluence';
+  if (!isProduct(p)) throw new Error('Unknown command center.');
+  return p;
+}
+
 const resolver = new Resolver();
 
-resolver.define('getDashboard', async ({ context }) =>
+resolver.define('getDashboard', async ({ payload, context }) =>
   guard<DashboardPayload>(async () => {
+    const product = productOf(payload);
     const { isAdmin } = await requireViewer(context.accountId);
-    const [apps, settings, history] = await Promise.all([store.listApps(), store.getSettings(), store.getImportHistory()]);
+    const [apps, settings, history] = await Promise.all([store.listApps(product), store.getSettings(product), store.getImportHistory(product)]);
     const now = new Date();
     return {
+      product,
       apps: apps.map((a) => withAlerts(a, now)).sort((a, b) => a.name.localeCompare(b.name)),
       settings,
       isAdmin,
@@ -78,17 +91,19 @@ resolver.define('getDashboard', async ({ context }) =>
   }),
 );
 
-resolver.define('getImportHistory', async ({ context }) =>
+resolver.define('getImportHistory', async ({ payload, context }) =>
   guard<ImportHistoryEntry[]>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
-    return store.getImportHistory();
+    return store.getImportHistory(product);
   }),
 );
 
-resolver.define('getSampleTemplate', async ({ context }) =>
+resolver.define('getSampleTemplate', async ({ payload, context }) =>
   guard<string>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
-    return SAMPLE_CSV_TEMPLATE;
+    return sampleCsvTemplate(product);
   }),
 );
 
@@ -124,6 +139,7 @@ resolver.define('searchGroups', async ({ payload, context }) =>
 
 resolver.define('importCsv', async ({ payload, context }) =>
   guard<ImportResult>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
     const csv = typeof payload?.csv === 'string' ? payload.csv : '';
     if (!csv.trim()) throw new Error('The uploaded file is empty.');
@@ -149,16 +165,16 @@ resolver.define('importCsv', async ({ payload, context }) =>
       return { entry, issues: parsed.issues, newAppKeys: [] };
     }
 
-    const existing = new Map((await store.listApps()).map((a) => [a.appKey, a]));
+    const existing = new Map((await store.listApps(product)).map((a) => [a.appKey, a]));
     const outcome = upsertRecords(existing, parsed.rows, importId, nowIso);
-    await store.saveApps(outcome.toWrite.map((a) => withAlerts(a, new Date())));
+    await store.saveApps(product, outcome.toWrite.map((a) => withAlerts(a, new Date())));
 
     entry.addedCount = outcome.addedCount;
     entry.updatedCount = outcome.updatedCount;
     entry.hiddenPreservedCount = outcome.hiddenPreservedCount;
-    await store.appendImportHistory(entry);
-    const settings = await store.getSettings();
-    await store.saveSettings({ ...settings, lastSyncAt: nowIso });
+    await store.appendImportHistory(product, entry);
+    const settings = await store.getSettings(product);
+    await store.saveSettings(product, { ...settings, lastSyncAt: nowIso });
 
     const issues = parsed.unknownHeaders.length
       ? [{ row: 0, level: 'warning' as const, message: `Ignored unrecognised column(s): ${parsed.unknownHeaders.join(', ')}.` }, ...parsed.issues]
@@ -169,9 +185,10 @@ resolver.define('importCsv', async ({ payload, context }) =>
 
 resolver.define('saveAppEdits', async ({ payload, context }) =>
   guard<{ saved: number }>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
     const edits: AppEdit[] = Array.isArray(payload?.edits) ? payload.edits : [];
-    const existing = new Map((await store.listApps()).map((a) => [a.appKey, a]));
+    const existing = new Map((await store.listApps(product)).map((a) => [a.appKey, a]));
     const nowIso = new Date().toISOString();
     const changed: AppSubscriptionRecord[] = [];
 
@@ -209,17 +226,18 @@ resolver.define('saveAppEdits', async ({ payload, context }) =>
       }
       changed.push(next);
     }
-    await store.saveApps(changed);
+    await store.saveApps(product, changed);
     return { saved: changed.length };
   }),
 );
 
 resolver.define('bulkUpdateVisibility', async ({ payload, context }) =>
   guard<{ updated: number }>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
     const mode = payload?.mode as 'showAllPaid' | 'hideFree' | 'show' | 'hide';
     const keys = new Set<string>(Array.isArray(payload?.appKeys) ? payload.appKeys.map(String) : []);
-    const apps = await store.listApps();
+    const apps = await store.listApps(product);
     const target = (a: AppSubscriptionRecord): boolean | undefined => {
       switch (mode) {
         case 'showAllPaid':
@@ -239,16 +257,17 @@ resolver.define('bulkUpdateVisibility', async ({ payload, context }) =>
       const v = target(a);
       return v === undefined || v === a.visible ? [] : [{ ...a, visible: v, visibilityLocked: true, updatedAt: nowIso }];
     });
-    await store.saveApps(changed);
+    await store.saveApps(product, changed);
     return { updated: changed.length };
   }),
 );
 
 resolver.define('updateForecastSettings', async ({ payload, context }) =>
   guard<ForecastSettings>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
     const input = (payload?.settings ?? {}) as Partial<ForecastSettings>;
-    const current = await store.getSettings();
+    const current = await store.getSettings(product);
     const num = (v: unknown, min: number, max: number, fallback: number) => {
       const n = Number(v);
       return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
@@ -262,24 +281,25 @@ resolver.define('updateForecastSettings', async ({ payload, context }) =>
       lastSyncAt: current.lastSyncAt,
       inventoryColumns: input.inventoryColumns === undefined ? current.inventoryColumns : sanitizeColumns(input.inventoryColumns),
     };
-    await store.saveSettings(next);
+    await store.saveSettings(product, next);
     return next;
   }),
 );
 
-resolver.define('loadSampleData', async ({ context }) =>
+resolver.define('loadSampleData', async ({ payload, context }) =>
   guard<{ loaded: number }>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
-    if ((await store.listApps()).length > 0) {
+    if ((await store.listApps(product)).length > 0) {
       throw new Error('Sample data can only be loaded while no apps are stored. Reset data first.');
     }
     const now = new Date();
     const importId = newImportId('sample');
-    const records = buildSampleData(now, importId).map((a) => withAlerts(a, now));
-    await store.saveApps(records);
-    const settings = await store.getSettings();
-    await store.saveSettings({ ...settings, lastSyncAt: now.toISOString() });
-    await store.appendImportHistory({
+    const records = buildSampleData(product, now, importId).map((a) => withAlerts(a, now));
+    await store.saveApps(product, records);
+    const settings = await store.getSettings(product);
+    await store.saveSettings(product, { ...settings, lastSyncAt: now.toISOString() });
+    await store.appendImportHistory(product, {
       importId,
       uploadedBy: context.accountId ?? 'unknown',
       uploadedAt: now.toISOString(),
@@ -293,23 +313,25 @@ resolver.define('loadSampleData', async ({ context }) =>
   }),
 );
 
-resolver.define('resetData', async ({ context }) =>
+resolver.define('resetData', async ({ payload, context }) =>
   guard<{ deleted: number }>(async () => {
+    const product = productOf(payload);
     await requireAdmin(context.accountId);
-    const deleted = await store.deleteAllApps();
-    await store.clearImportHistory();
+    const deleted = await store.deleteAllApps(product);
+    await store.clearImportHistory(product);
     // The column layout is a display preference, so it survives a data reset.
-    const { inventoryColumns } = await store.getSettings();
-    await store.saveSettings({ ...DEFAULT_SETTINGS, inventoryColumns });
+    const { inventoryColumns } = await store.getSettings(product);
+    await store.saveSettings(product, { ...DEFAULT_SETTINGS, inventoryColumns });
     return { deleted };
   }),
 );
 
 resolver.define('exportCsv', async ({ payload, context }) =>
   guard<string>(async () => {
+    const product = productOf(payload);
     await requireViewer(context.accountId);
     const costCenter = typeof payload?.costCenter === 'string' ? payload.costCenter : '';
-    const [apps, settings] = await Promise.all([store.listApps(), store.getSettings()]);
+    const [apps, settings] = await Promise.all([store.listApps(product), store.getSettings(product)]);
     const now = new Date();
     const rows = apps
       .filter((a) => a.visible && (!costCenter || a.costCenter === costCenter))
@@ -328,12 +350,14 @@ export const handler = resolver.getDefinitions();
 /** Daily scheduled trigger: refresh days-until-expiry and 90/60/30-day alert flags. */
 export async function dailyRenewalCheck(): Promise<void> {
   const now = new Date();
-  const apps = await store.listApps();
-  const changed = apps.flatMap((a) => {
-    const next = withAlerts(a, now);
-    return next.daysUntilExpiry !== a.daysUntilExpiry || next.alertThreshold !== a.alertThreshold ? [next] : [];
-  });
-  await store.saveApps(changed);
-  const crossed = changed.filter((a) => a.alertThreshold !== null && a.alertThreshold !== undefined);
-  console.log(`daily-renewal-check: ${apps.length} apps scanned, ${changed.length} updated, ${crossed.length} within alert thresholds.`);
+  for (const product of PRODUCTS) {
+    const apps = await store.listApps(product);
+    const changed = apps.flatMap((a) => {
+      const next = withAlerts(a, now);
+      return next.daysUntilExpiry !== a.daysUntilExpiry || next.alertThreshold !== a.alertThreshold ? [next] : [];
+    });
+    await store.saveApps(product, changed);
+    const crossed = changed.filter((a) => a.alertThreshold !== null && a.alertThreshold !== undefined);
+    console.log(`daily-renewal-check [${product}]: ${apps.length} apps scanned, ${changed.length} updated, ${crossed.length} within alert thresholds.`);
+  }
 }
