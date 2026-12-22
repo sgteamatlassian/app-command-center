@@ -25,7 +25,7 @@ export default function Sidebar({
   return (
     <nav className="sidebar" aria-label="App Command Center">
       <div className="sidebar-title">
-        <span className="sidebar-logo">AC</span> App Command Center
+        <img className="sidebar-logo" src="./icon.png" alt="" /> App Command Center
       </div>
       <div className="product-switch" role="tablist" aria-label="Command center">
         {PRODUCTS.map((p) => (

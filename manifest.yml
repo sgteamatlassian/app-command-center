@@ -5,6 +5,7 @@ modules:
       resolver:
         function: resolver
       title: App Command Center
+      icon: resource:main;icon.png
       route: app-command-center
   macro:
     - key: app-command-center-snapshot
@@ -12,6 +13,7 @@ modules:
       resolver:
         function: resolver
       title: App Command Center Snapshot
+      icon: resource:main;icon.png
       description: Compact read-only summary of purchased apps, forecasted spend and
         upcoming renewals.
   scheduledTrigger:
